@@ -1,14 +1,52 @@
 {
 	"name": "PL_Ingestao_Automatizada",
 	"properties": {
+		"description": "Arquivo CSV chega no contêiner basecop -> limpa a tabela do staging -> copia o arquivo para o staging -> carrega a camada prata.",
 		"activities": [
 			{
-				"name": "Copy data1",
-				"type": "Copy",
+				"name": "Limpar_Staging",
+				"description": "Esvazia a tabela do staging para a carga poder rodar de novo sem duplicar dados.",
+				"type": "Script",
 				"dependsOn": [],
 				"policy": {
+					"timeout": "0.00:10:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "LS_PostgreSQL_Sink",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": {
+								"value": "@concat('TRUNCATE TABLE staging.', pipeline().parameters.Pipeline_TableName, ';')",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "00:10:00"
+				}
+			},
+			{
+				"name": "Copiar_Para_Staging",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Limpar_Staging",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
+					"retry": 1,
 					"retryIntervalInSeconds": 30,
 					"secureOutput": false,
 					"secureInput": false
@@ -19,7 +57,7 @@
 						"type": "DelimitedTextSource",
 						"storeSettings": {
 							"type": "AzureBlobStorageReadSettings",
-							"recursive": true,
+							"recursive": false,
 							"enablePartitionDiscovery": false
 						},
 						"formatSettings": {
@@ -47,7 +85,14 @@
 						"referenceName": "DS_Blob_CSV",
 						"type": "DatasetReference",
 						"parameters": {
-							"p_file_name": "@pipeline().parameters.Pipeline_FileName"
+							"p_file_name": {
+								"value": "@pipeline().parameters.Pipeline_FileName",
+								"type": "Expression"
+							},
+							"p_folder_path": {
+								"value": "@pipeline().parameters.Pipeline_FolderPath",
+								"type": "Expression"
+							}
 						}
 					}
 				],
@@ -64,11 +109,49 @@
 						}
 					}
 				]
+			},
+			{
+				"name": "Carregar_Prata",
+				"description": "Chama o procedimento que recarrega as dimensões e a fato da camada prata a partir do staging.",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Copiar_Para_Staging",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.00:30:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "LS_PostgreSQL_Sink",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "CALL prata.carregar_prata();"
+						}
+					],
+					"scriptBlockExecutionTimeout": "00:30:00"
+				}
 			}
 		],
 		"parameters": {
 			"Pipeline_FileName": {
 				"type": "string"
+			},
+			"Pipeline_FolderPath": {
+				"type": "string",
+				"defaultValue": ""
 			},
 			"Pipeline_TableName": {
 				"type": "string"

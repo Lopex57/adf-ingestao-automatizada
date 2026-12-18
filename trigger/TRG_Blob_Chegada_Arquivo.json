@@ -11,7 +11,8 @@
 				},
 				"parameters": {
 					"Pipeline_FileName": "@triggerBody().fileName",
-					"Pipeline_TableName": "@replace(triggerBody().fileName, '.csv', '')"
+					"Pipeline_FolderPath": "@if(equals(triggerBody().folderPath, 'basecop'), '', replace(triggerBody().folderPath, 'basecop/', ''))",
+					"Pipeline_TableName": "@toLower(replace(triggerBody().fileName, '.csv', ''))"
 				}
 			}
 		],

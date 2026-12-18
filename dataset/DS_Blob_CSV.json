@@ -8,6 +8,10 @@
 		"parameters": {
 			"p_file_name": {
 				"type": "string"
+			},
+			"p_folder_path": {
+				"type": "string",
+				"defaultValue": ""
 			}
 		},
 		"annotations": [],
@@ -15,8 +19,14 @@
 		"typeProperties": {
 			"location": {
 				"type": "AzureBlobStorageLocation",
-				"fileName": "base_cooperativa_credito(cooperados).csv",
-				"folderPath": "standarts3 ",
+				"fileName": {
+					"value": "@dataset().p_file_name",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@dataset().p_folder_path",
+					"type": "Expression"
+				},
 				"container": "basecop"
 			},
 			"columnDelimiter": ";",
