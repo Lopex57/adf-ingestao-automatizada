@@ -2,7 +2,7 @@
 	"name": "TRG_Blob_Chegada_Arquivo",
 	"properties": {
 		"annotations": [],
-		"runtimeState": "Started",
+		"runtimeState": "Stopped",
 		"pipelines": [
 			{
 				"pipelineReference": {
@@ -12,7 +12,7 @@
 				"parameters": {
 					"Pipeline_FileName": "@triggerBody().fileName",
 					"Pipeline_FolderPath": "@if(equals(triggerBody().folderPath, 'basecop'), '', replace(triggerBody().folderPath, 'basecop/', ''))",
-					"Pipeline_TableName": "@toLower(replace(triggerBody().fileName, '.csv', ''))"
+					"Pipeline_TableName": "@if(equals(triggerBody().fileName,'base_cooperativa_credito(cooperados).csv'),'cooperados',toLower(replace(triggerBody().fileName,'.csv','')))"
 				}
 			}
 		],
