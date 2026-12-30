@@ -11,8 +11,8 @@
 				},
 				"parameters": {
 					"Pipeline_FileName": "@triggerBody().fileName",
-					"Pipeline_FolderPath": "@if(equals(triggerBody().folderPath, 'basecop'), '', replace(triggerBody().folderPath, 'basecop/', ''))",
-					"Pipeline_TableName": "@if(equals(triggerBody().fileName,'base_cooperativa_credito(cooperados).csv'),'cooperados',toLower(replace(triggerBody().fileName,'.csv','')))"
+					"Pipeline_FolderPath": "@if(equals(triggerBody().folderPath,'basecop'),'',substring(triggerBody().folderPath,8,sub(length(triggerBody().folderPath),8)))",
+					"Pipeline_TableName": "@if(equals(toLower(triggerBody().fileName),'base_cooperativa_credito(cooperados).csv'),'cooperados',replace(toLower(triggerBody().fileName),'.csv',''))"
 				}
 			}
 		],
