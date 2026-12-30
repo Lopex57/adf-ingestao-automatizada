@@ -1,11 +1,11 @@
 {
 	"name": "PL_Ingestao_Automatizada",
 	"properties": {
-		"description": "Arquivo CSV chega no contêiner basecop -> limpa a tabela do staging -> copia o arquivo para o staging -> carrega a camada prata.",
+		"description": "Copia o CSV para um lote isolado, confere o total e publica na staging. A carga de cooperados também atualiza a prata.",
 		"activities": [
 			{
 				"name": "Preparar_Lote",
-				"description": "Esvazia a tabela do staging para a carga poder rodar de novo sem duplicar dados.",
+				"description": "Valida o destino e cria um lote por execução. O arquivo base_cooperativa_credito(cooperados).csv corresponde a cooperados.csv.",
 				"type": "Script",
 				"dependsOn": [],
 				"policy": {
@@ -25,7 +25,7 @@
 						{
 							"type": "NonQuery",
 							"text": {
-								"value": "@concat(\n    'CALL entrada.preparar(',\n    'convert_from(decode(''',\n    base64(pipeline().parameters.Pipeline_TableName),\n    ''',''base64''),''UTF8''), ',\n    'convert_from(decode(''',\n    base64(pipeline().parameters.Pipeline_FileName),\n    ''',''base64''),''UTF8''), ',\n    '''',\n    pipeline().RunId,\n    ''');'\n)",
+								"value": "@concat(\n    'CALL entrada.preparar(',\n    'convert_from(decode(''',\n    base64(pipeline().parameters.Pipeline_TableName),\n    ''',''base64''),''UTF8''), ',\n    'convert_from(decode(''',\n    base64(if(equals(pipeline().parameters.Pipeline_FileName,'base_cooperativa_credito(cooperados).csv'),'cooperados.csv',pipeline().parameters.Pipeline_FileName)),\n    ''',''base64''),''UTF8''), ',\n    '''',\n    pipeline().RunId,\n    ''');'\n)",
 								"type": "Expression"
 							}
 						}
@@ -113,7 +113,7 @@
 			},
 			{
 				"name": "Publicar_Lote",
-				"description": "Chama o procedimento que recarrega as dimensões e a fato da camada prata a partir do staging.",
+				"description": "Confere as linhas e publica o lote em uma transação.",
 				"type": "Script",
 				"dependsOn": [
 					{
@@ -154,7 +154,8 @@
 				"type": "string"
 			},
 			"Pipeline_FolderPath": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": ""
 			},
 			"Pipeline_TableName": {
 				"type": "string"
