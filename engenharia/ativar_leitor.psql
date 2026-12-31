@@ -1,0 +1,15 @@
+-- psql interativo. Nenhuma senha em texto no arquivo ou na linha de comando.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='powerbi_reader' AND NOT rolcanlogin
+ AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+ AND shobj_description(oid,'pg_authid')='Leitor Ouro do projeto credito') THEN
+ RAISE EXCEPTION 'Papel não reconhecido ou já ativo';
+ END IF;
+END $$;
+SET LOCAL password_encryption='scram-sha-256';
+\password powerbi_reader
+ALTER ROLE powerbi_reader LOGIN;
+COMMIT;
